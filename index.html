@@ -1892,8 +1892,10 @@
           <button type="button" class="crop-aspect-btn active" data-aspect="free" onclick="setCropAspect(null, this)">Free</button>
           <button type="button" class="crop-aspect-btn" data-aspect="4:3" onclick="setCropAspect(4/3, this)">4:3</button>
           <button type="button" class="crop-aspect-btn" data-aspect="16:9" onclick="setCropAspect(16/9, this)">16:9</button>
+          <button type="button" class="crop-aspect-btn" data-aspect="9:16" onclick="setCropAspect(9/16, this)">9:16</button>
           <button type="button" class="crop-aspect-btn" data-aspect="1:1" onclick="setCropAspect(1, this)">1:1</button>
           <button type="button" class="crop-aspect-btn" data-aspect="3:4" onclick="setCropAspect(3/4, this)">3:4</button>
+          <button type="button" class="crop-aspect-btn" onclick="rotateCropImage(90)" title="Rotate 90° clockwise">⟳ Rotate</button>
           <button type="button" class="crop-aspect-btn" onclick="resetCropRect()">↺ Reset</button>
         </div>
         <span class="crop-dims-badge" id="cropDimsBadge">0 × 0 px</span>
@@ -3564,6 +3566,39 @@
       cropState.w = srcW;
       cropState.h = srcH;
       renderCropCanvas();
+    }
+
+    function rotateCropImage(degrees = 90) {
+      const src = state.uncroppedSource || state.imageSource;
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      if (!src || !srcW || !srcH) return;
+
+      const rotCanvas = document.createElement('canvas');
+      const swapDims = (degrees % 180 !== 0);
+      rotCanvas.width = swapDims ? srcH : srcW;
+      rotCanvas.height = swapDims ? srcW : srcH;
+
+      const ctx = rotCanvas.getContext('2d');
+      ctx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+      ctx.rotate((degrees * Math.PI) / 180);
+      ctx.drawImage(src, -srcW / 2, -srcH / 2, srcW, srcH);
+
+      state.uncroppedSource = rotCanvas;
+      state.uncroppedWidth = rotCanvas.width;
+      state.uncroppedHeight = rotCanvas.height;
+
+      if (cropState.aspectRatio) {
+        const activeBtn = document.querySelector('#cropAspectRow .crop-aspect-btn.active');
+        setCropAspect(cropState.aspectRatio, activeBtn);
+      } else {
+        cropState.x = 0;
+        cropState.y = 0;
+        cropState.w = rotCanvas.width;
+        cropState.h = rotCanvas.height;
+        renderCropCanvas();
+      }
+      showToast('Rotated 90°');
     }
 
     function setCropAspect(ratio, btnEl) {
