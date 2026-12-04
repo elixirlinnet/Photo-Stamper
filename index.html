@@ -1359,6 +1359,109 @@
       line-height: 1.35;
     }
 
+    /* Duplicate Photo Warning Banner */
+    .duplicate-warning-banner {
+      background: rgba(239, 68, 68, 0.16);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #fecaca;
+      line-height: 1.35;
+    }
+
+    .duplicate-warning-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dup-btn {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dup-btn.dismiss {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text-muted);
+    }
+
+    /* Interactive Crop Modal */
+    .crop-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(17, 24, 39, 0.95);
+      border-bottom: 1px solid var(--border-color);
+      flex-wrap: wrap;
+    }
+
+    .crop-aspect-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .crop-aspect-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .crop-aspect-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    .crop-dims-badge {
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: var(--accent-color);
+      font-weight: 600;
+    }
+
+    .crop-canvas-wrap {
+      width: 100%;
+      height: 52vh;
+      min-height: 260px;
+      background: #0b0f19;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #cropCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      touch-action: none;
+      user-select: none;
+      display: block;
+      cursor: crosshair;
+    }
+
     /* Custom Leaflet SVG Pin */
     .custom-svg-pin {
       background: transparent;
@@ -1445,6 +1548,15 @@
         <span class="res-badge" id="imageResolutionBadge">Tap below to pick photo</span>
       </div>
 
+      <!-- Duplicate Photo Warning Banner -->
+      <div class="duplicate-warning-banner" id="duplicateWarningBanner" style="display: none;">
+        <span id="duplicateWarningText">⚠️ You already stamped this photo earlier.</span>
+        <div class="duplicate-warning-actions">
+          <button type="button" class="dup-btn" onclick="document.getElementById('fileInput').click()">Pick Another</button>
+          <button type="button" class="dup-btn dismiss" onclick="hideDuplicateWarning()">Dismiss</button>
+        </div>
+      </div>
+
       <div class="canvas-container" id="canvasContainer">
         <!-- Empty State UI -->
         <div class="empty-state" id="emptyState" onclick="document.getElementById('fileInput').click()">
@@ -1489,6 +1601,12 @@
             <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
           </svg>
           Camera
+        </button>
+        <button type="button" class="mini-btn" onclick="openCropModal()" title="Crop photo">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/>
+          </svg>
+          Crop
         </button>
         <button type="button" class="mini-btn btn-danger-pill" onclick="removeLoadedPhoto()" title="Remove current photo">
           <svg class="icon" style="fill: #f87171;" viewBox="0 0 24 24">
@@ -1754,6 +1872,44 @@
     </div>
   </div>
 
+  <!-- Interactive Crop Modal -->
+  <div class="modal-backdrop" id="cropModal" onclick="if(event.target === this) closeCropModal()">
+    <div class="modal-sheet" style="max-height: 92vh;">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>✂️</span>
+          <span>Crop Photo</span>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeCropModal()">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="crop-toolbar">
+        <div class="crop-aspect-row" id="cropAspectRow">
+          <button type="button" class="crop-aspect-btn active" data-aspect="free" onclick="setCropAspect(null, this)">Free</button>
+          <button type="button" class="crop-aspect-btn" data-aspect="4:3" onclick="setCropAspect(4/3, this)">4:3</button>
+          <button type="button" class="crop-aspect-btn" data-aspect="16:9" onclick="setCropAspect(16/9, this)">16:9</button>
+          <button type="button" class="crop-aspect-btn" data-aspect="1:1" onclick="setCropAspect(1, this)">1:1</button>
+          <button type="button" class="crop-aspect-btn" data-aspect="3:4" onclick="setCropAspect(3/4, this)">3:4</button>
+          <button type="button" class="crop-aspect-btn" onclick="resetCropRect()">↺ Reset</button>
+        </div>
+        <span class="crop-dims-badge" id="cropDimsBadge">0 × 0 px</span>
+      </div>
+
+      <div class="crop-canvas-wrap">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" style="flex: 1;" onclick="useFullPhoto()">Use Full Photo</button>
+        <button type="button" class="btn-primary" style="flex: 2;" onclick="applyCrop()">✓ Apply Crop</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Element -->
   <div class="toast" id="toastNotification">
     <svg class="icon" style="fill: var(--accent-color);" viewBox="0 0 24 24">
@@ -1775,9 +1931,14 @@
 
     // Application State
     const state = {
-      imageSource: null,        // ImageBitmap or HTMLImageElement
+      imageSource: null,        // Active ImageBitmap, HTMLImageElement, or cropped Canvas
       originalWidth: 0,
       originalHeight: 0,
+      uncroppedSource: null,    // Full original image before cropping (allows re-cropping)
+      uncroppedWidth: 0,
+      uncroppedHeight: 0,
+      currentPhotoHash: null,   // SHA-256 or signature of loaded file for duplicate detection
+      currentPhotoName: '',
       currentTemplate: 1,       // 1: Conota Exact Sample, 2: Field Box, 3: Minimal, 4: Split, 5: Digital
       date: '',                 // YYYY-MM-DD
       time: '',                 // HH:MM:SS
@@ -1831,6 +1992,11 @@
       mapSelectedCoords: document.getElementById('mapSelectedCoords'),
       mapSelectedAddressPreview: document.getElementById('mapSelectedAddressPreview'),
       offlineMapBanner: document.getElementById('offlineMapBanner'),
+      duplicateWarningBanner: document.getElementById('duplicateWarningBanner'),
+      duplicateWarningText: document.getElementById('duplicateWarningText'),
+      cropModal: document.getElementById('cropModal'),
+      cropCanvas: document.getElementById('cropCanvas'),
+      cropDimsBadge: document.getElementById('cropDimsBadge'),
       toast: document.getElementById('toastNotification'),
       toastText: document.getElementById('toastText')
     };
@@ -2306,6 +2472,12 @@
       state.imageSource = null;
       state.originalWidth = 0;
       state.originalHeight = 0;
+      state.uncroppedSource = null;
+      state.uncroppedWidth = 0;
+      state.uncroppedHeight = 0;
+      state.currentPhotoHash = null;
+      state.currentPhotoName = '';
+      hideDuplicateWarning();
 
       // Reset fields to blank when photo is removed
       state.selectedSchool = null;
@@ -2571,6 +2743,86 @@
     }
 
     /**
+     * Duplicate Photo Warning & Fingerprinting (Prevents accidental reuse)
+     */
+    const USED_HASHES_KEY = 'photo_stamp_used_hashes_v1';
+
+    async function computeFileHash(file) {
+      try {
+        if (window.crypto && crypto.subtle && file.arrayBuffer) {
+          const buffer = await file.arrayBuffer();
+          const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {
+        console.warn('SHA-256 hash fallback:', e);
+      }
+      // Fallback deterministic signature for non-HTTPS contexts
+      return `sig_${file.size}_${file.lastModified}_${file.name}`;
+    }
+
+    function getUsedPhotoHashes() {
+      try {
+        const raw = localStorage.getItem(USED_HASHES_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function markCurrentPhotoAsStamped() {
+      if (!state.currentPhotoHash) return;
+      try {
+        const used = getUsedPhotoHashes();
+        used[state.currentPhotoHash] = {
+          stampedAt: formatStampDateTime(state.date, state.time),
+          school: state.projectName || state.markaz || '',
+          filename: state.currentPhotoName || ''
+        };
+        // Keep up to 200 most recent entries to avoid localStorage bloat
+        const keys = Object.keys(used);
+        if (keys.length > 200) {
+          delete used[keys[0]];
+        }
+        localStorage.setItem(USED_HASHES_KEY, JSON.stringify(used));
+      } catch (e) {
+        console.warn('Could not save photo hash:', e);
+      }
+    }
+
+    function checkDuplicatePhoto(hash) {
+      if (!hash) {
+        hideDuplicateWarning();
+        return;
+      }
+      const used = getUsedPhotoHashes();
+      const prev = used[hash];
+      if (prev) {
+        showDuplicateWarning(prev);
+      } else {
+        hideDuplicateWarning();
+      }
+    }
+
+    function showDuplicateWarning(info) {
+      if (!elements.duplicateWarningBanner || !elements.duplicateWarningText) return;
+      const details = [
+        info.stampedAt ? `on ${info.stampedAt}` : '',
+        info.school ? `(${info.school})` : ''
+      ].filter(Boolean).join(' ');
+      elements.duplicateWarningText.textContent = `⚠️ Warning: This photo was already stamped ${details}. Make sure you don't reuse it by mistake!`;
+      elements.duplicateWarningBanner.style.display = 'flex';
+      showToast('⚠️ This photo was already stamped earlier!');
+    }
+
+    function hideDuplicateWarning() {
+      if (elements.duplicateWarningBanner) {
+        elements.duplicateWarningBanner.style.display = 'none';
+      }
+    }
+
+    /**
      * File Selection Handler (Supports Gallery & Camera with EXIF auto-orientation)
      */
     async function handleFileSelect(event) {
@@ -2582,11 +2834,24 @@
         return;
       }
 
+      // Fingerprint file & warn if already stamped earlier
+      state.currentPhotoName = file.name || '';
+      state.currentPhotoHash = await computeFileHash(file);
+      checkDuplicatePhoto(state.currentPhotoHash);
+
+      const finishImageLoad = (src, w, h) => {
+        state.uncroppedSource = src;
+        state.uncroppedWidth = w;
+        state.uncroppedHeight = h;
+        setImageSource(src, w, h, false);
+        openCropModal(true);
+      };
+
       try {
         if ('createImageBitmap' in window) {
           try {
             const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-            setImageSource(bitmap, bitmap.width, bitmap.height);
+            finishImageLoad(bitmap, bitmap.width, bitmap.height);
             return;
           } catch (e) {
             console.warn('createImageBitmap fallback to FileReader:', e);
@@ -2597,7 +2862,7 @@
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            setImageSource(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+            finishImageLoad(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
           };
           img.src = e.target.result;
         };
@@ -2608,7 +2873,7 @@
       }
     }
 
-    function setImageSource(source, width, height) {
+    function setImageSource(source, width, height, showToastMsg = true) {
       state.imageSource = source;
       state.originalWidth = width;
       state.originalHeight = height;
@@ -2647,7 +2912,9 @@
       if (btnHeaderRemove) btnHeaderRemove.style.display = 'inline-flex';
 
       redrawPreview();
-      showToast(`Loaded photo: ${width} × ${height} px`);
+      if (showToastMsg) {
+        showToast(`Loaded photo: ${width} × ${height} px`);
+      }
     }
 
     /**
@@ -2706,6 +2973,12 @@
 
       const img = new Image();
       img.onload = () => {
+        state.currentPhotoHash = null;
+        state.currentPhotoName = 'sample.jpg';
+        hideDuplicateWarning();
+        state.uncroppedSource = img;
+        state.uncroppedWidth = 1920;
+        state.uncroppedHeight = 1080;
         setImageSource(img, 1920, 1080);
         if (!state.note) {
           state.note = "School Inspection - PSRP-I Survey";
@@ -3220,6 +3493,317 @@
     }
 
     // ==========================================
+    // INTERACTIVE TOUCH/MOUSE PHOTO CROPPER
+    // ==========================================
+
+    const cropState = {
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      aspectRatio: null,
+      displayScale: 1,
+      dragMode: null, // 'move', 'tl', 'tr', 'bl', 'br'
+      startX: 0,
+      startY: 0,
+      origRect: null,
+      listenersBound: false
+    };
+
+    function openCropModal(isInitialLoad = false) {
+      const src = state.uncroppedSource || state.imageSource;
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      if (!src || !srcW || !srcH) {
+        showToast('Please select a photo first');
+        return;
+      }
+
+      if (!state.uncroppedSource) {
+        state.uncroppedSource = src;
+        state.uncroppedWidth = srcW;
+        state.uncroppedHeight = srcH;
+      }
+
+      cropState.aspectRatio = null;
+      document.querySelectorAll('#cropAspectRow .crop-aspect-btn[data-aspect]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-aspect') === 'free');
+      });
+
+      cropState.x = 0;
+      cropState.y = 0;
+      cropState.w = srcW;
+      cropState.h = srcH;
+
+      elements.cropModal.classList.add('open');
+
+      if (!cropState.listenersBound) {
+        bindCropCanvasListeners();
+        cropState.listenersBound = true;
+      }
+
+      // Render after modal opens so wrap dimensions are accurate
+      setTimeout(() => {
+        renderCropCanvas();
+      }, 60);
+    }
+
+    function closeCropModal() {
+      elements.cropModal.classList.remove('open');
+    }
+
+    function resetCropRect() {
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      cropState.aspectRatio = null;
+      document.querySelectorAll('#cropAspectRow .crop-aspect-btn[data-aspect]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-aspect') === 'free');
+      });
+      cropState.x = 0;
+      cropState.y = 0;
+      cropState.w = srcW;
+      cropState.h = srcH;
+      renderCropCanvas();
+    }
+
+    function setCropAspect(ratio, btnEl) {
+      cropState.aspectRatio = ratio;
+      document.querySelectorAll('#cropAspectRow .crop-aspect-btn[data-aspect]').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      if (!ratio) {
+        renderCropCanvas();
+        return;
+      }
+
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      let newW = srcW;
+      let newH = newW / ratio;
+      if (newH > srcH) {
+        newH = srcH;
+        newW = newH * ratio;
+      }
+      cropState.w = newW;
+      cropState.h = newH;
+      cropState.x = (srcW - newW) / 2;
+      cropState.y = (srcH - newH) / 2;
+      renderCropCanvas();
+    }
+
+    function renderCropCanvas() {
+      const src = state.uncroppedSource || state.imageSource;
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      if (!src || !srcW || !srcH) return;
+
+      const canvas = elements.cropCanvas;
+      const wrap = canvas.parentElement;
+      const maxW = Math.max(240, (wrap.clientWidth || 340) - 24);
+      const maxH = Math.max(200, (wrap.clientHeight || 300) - 24);
+
+      const scale = Math.min(maxW / srcW, maxH / srcH, 1);
+      // Use CSS-sized canvas for crisp lines on mobile
+      const dispW = Math.max(120, Math.round(srcW * scale));
+      const dispH = Math.max(120, Math.round(srcH * scale));
+
+      canvas.width = dispW;
+      canvas.height = dispH;
+      cropState.displayScale = dispW / srcW;
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, dispW, dispH);
+      ctx.drawImage(src, 0, 0, dispW, dispH);
+
+      // Dark overlay outside crop area
+      const rx = cropState.x * cropState.displayScale;
+      const ry = cropState.y * cropState.displayScale;
+      const rw = cropState.w * cropState.displayScale;
+      const rh = cropState.h * cropState.displayScale;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      ctx.fillRect(0, 0, dispW, ry);
+      ctx.fillRect(0, ry + rh, dispW, dispH - (ry + rh));
+      ctx.fillRect(0, ry, rx, rh);
+      ctx.fillRect(rx + rw, ry, dispW - (rx + rw), rh);
+
+      // Rule of thirds grid inside crop box
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rx + rw / 3, ry);
+      ctx.lineTo(rx + rw / 3, ry + rh);
+      ctx.moveTo(rx + (2 * rw) / 3, ry);
+      ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
+      ctx.moveTo(rx, ry + rh / 3);
+      ctx.lineTo(rx + rw, ry + rh / 3);
+      ctx.moveTo(rx, ry + (2 * rh) / 3);
+      ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
+      ctx.stroke();
+
+      // Crop border
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // Corner handles
+      const handleSize = 14;
+      ctx.fillStyle = '#38bdf8';
+      const corners = [
+        [rx, ry],
+        [rx + rw, ry],
+        [rx, ry + rh],
+        [rx + rw, ry + rh]
+      ];
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, handleSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      if (elements.cropDimsBadge) {
+        elements.cropDimsBadge.textContent = `${Math.round(cropState.w)} × ${Math.round(cropState.h)} px`;
+      }
+    }
+
+    function getCropPointerPos(e) {
+      const rect = elements.cropCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) / cropState.displayScale,
+        y: (e.clientY - rect.top) / cropState.displayScale
+      };
+    }
+
+    function bindCropCanvasListeners() {
+      const canvas = elements.cropCanvas;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getCropPointerPos(e);
+        const hitRadius = 28 / cropState.displayScale;
+
+        const { x, y, w, h } = cropState;
+        const dist = (px, py) => Math.hypot(pos.x - px, pos.y - py);
+
+        if (dist(x, y) <= hitRadius) cropState.dragMode = 'tl';
+        else if (dist(x + w, y) <= hitRadius) cropState.dragMode = 'tr';
+        else if (dist(x, y + h) <= hitRadius) cropState.dragMode = 'bl';
+        else if (dist(x + w, y + h) <= hitRadius) cropState.dragMode = 'br';
+        else if (pos.x >= x && pos.x <= x + w && pos.y >= y && pos.y <= y + h) cropState.dragMode = 'move';
+        else cropState.dragMode = null;
+
+        cropState.startX = pos.x;
+        cropState.startY = pos.y;
+        cropState.origRect = { x, y, w, h };
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!cropState.dragMode || !cropState.origRect) return;
+        e.preventDefault();
+        const pos = getCropPointerPos(e);
+        const dx = pos.x - cropState.startX;
+        const dy = pos.y - cropState.startY;
+        const srcW = state.uncroppedWidth || state.originalWidth;
+        const srcH = state.uncroppedHeight || state.originalHeight;
+        const minSize = Math.max(40, Math.min(srcW, srcH) * 0.08);
+        const o = cropState.origRect;
+
+        let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+
+        if (cropState.dragMode === 'move') {
+          nx = Math.max(0, Math.min(srcW - o.w, o.x + dx));
+          ny = Math.max(0, Math.min(srcH - o.h, o.y + dy));
+        } else {
+          if (cropState.dragMode === 'tl') {
+            nx = Math.max(0, Math.min(o.x + o.w - minSize, o.x + dx));
+            ny = Math.max(0, Math.min(o.y + o.h - minSize, o.y + dy));
+            nw = (o.x + o.w) - nx;
+            nh = (o.y + o.h) - ny;
+          } else if (cropState.dragMode === 'tr') {
+            ny = Math.max(0, Math.min(o.y + o.h - minSize, o.y + dy));
+            nw = Math.max(minSize, Math.min(srcW - o.x, o.w + dx));
+            nh = (o.y + o.h) - ny;
+          } else if (cropState.dragMode === 'bl') {
+            nx = Math.max(0, Math.min(o.x + o.w - minSize, o.x + dx));
+            nw = (o.x + o.w) - nx;
+            nh = Math.max(minSize, Math.min(srcH - o.y, o.h + dy));
+          } else if (cropState.dragMode === 'br') {
+            nw = Math.max(minSize, Math.min(srcW - o.x, o.w + dx));
+            nh = Math.max(minSize, Math.min(srcH - o.y, o.h + dy));
+          }
+
+          if (cropState.aspectRatio) {
+            const ar = cropState.aspectRatio;
+            if (nw / nh > ar) {
+              nw = nh * ar;
+            } else {
+              nh = nw / ar;
+            }
+            if (cropState.dragMode === 'tl') {
+              nx = (o.x + o.w) - nw;
+              ny = (o.y + o.h) - nh;
+            } else if (cropState.dragMode === 'tr') {
+              ny = (o.y + o.h) - nh;
+            } else if (cropState.dragMode === 'bl') {
+              nx = (o.x + o.w) - nw;
+            }
+            if (nx < 0 || ny < 0 || nx + nw > srcW || ny + nh > srcH) {
+              return;
+            }
+          }
+        }
+
+        cropState.x = nx;
+        cropState.y = ny;
+        cropState.w = nw;
+        cropState.h = nh;
+        renderCropCanvas();
+      });
+
+      const endDrag = () => {
+        cropState.dragMode = null;
+        cropState.origRect = null;
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    function useFullPhoto() {
+      const src = state.uncroppedSource || state.imageSource;
+      const srcW = state.uncroppedWidth || state.originalWidth;
+      const srcH = state.uncroppedHeight || state.originalHeight;
+      if (src) {
+        setImageSource(src, srcW, srcH, false);
+      }
+      closeCropModal();
+      showToast(`Using full photo: ${srcW} × ${srcH} px`);
+    }
+
+    function applyCrop() {
+      const src = state.uncroppedSource || state.imageSource;
+      if (!src) return;
+
+      const outX = Math.max(0, Math.round(cropState.x));
+      const outY = Math.max(0, Math.round(cropState.y));
+      const outW = Math.max(10, Math.round(cropState.w));
+      const outH = Math.max(10, Math.round(cropState.h));
+
+      const croppedCanvas = document.createElement('canvas');
+      croppedCanvas.width = outW;
+      croppedCanvas.height = outH;
+      const ctx = croppedCanvas.getContext('2d');
+      ctx.drawImage(src, outX, outY, outW, outH, 0, 0, outW, outH);
+
+      setImageSource(croppedCanvas, outW, outH, false);
+      closeCropModal();
+      showToast(`Cropped to ${outW} × ${outH} px`);
+    }
+
+    // ==========================================
     // EXPORT & SAVE / SHARE
     // ==========================================
 
@@ -3264,6 +3848,7 @@
 
             setTimeout(() => URL.revokeObjectURL(url), 6000);
 
+            markCurrentPhotoAsStamped();
             showToast(`Saved ${filename} to gallery!`);
             resetSaveButton();
           }, 'image/jpeg', 0.95);
@@ -3309,6 +3894,7 @@
               title: 'Stamped Photo',
               text: `Stamped photo with GPS coordinates.`
             });
+            markCurrentPhotoAsStamped();
           } else {
             saveStampedPhoto();
           }
